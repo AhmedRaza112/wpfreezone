@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  # Backend API Service
+  backend:
+    build:
+      context: ./backend
+      dockerfile: ../docker/Dockerfile.backend
+    container_name: wpfreezone-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=${DATABASE_URL:-sqlite:///./wpfreezone.db}
+      - DEBUG=${DEBUG:-True}
+      - ENVIRONMENT=${ENVIRONMENT:-development}
+    volumes:
+      - ./backend:/app
+    command: python run.py
+    restart: unless-stopped
+
+  # Frontend Service
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../docker/Dockerfile.frontend
+    container_name: wpfreezone-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_API_URL=http://localhost:8000/api
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  # Database (optional: uncomment to use PostgreSQL instead of SQLite)
+  # db:
+  #   image: postgres:15-alpine
+  #   container_name: wpfreezone-db
+  #   environment:
+  #     - POSTGRES_USER=wpfreezone
+  #     - POSTGRES_PASSWORD=${DB_PASSWORD:-wpfreezone}
+  #     - POSTGRES_DB=wpfreezone
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   ports:
+  #     - "5432:5432"
+  #   restart: unless-stopped
+
+volumes:
+  # postgres_data:
+
+networks:
+  default:
+    name: wpfreezone-network
